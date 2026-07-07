@@ -19,6 +19,8 @@ async function initBase() {
     CREATE TABLE IF NOT EXISTS parcours (
       id          BIGINT PRIMARY KEY,
       nom         TEXT NOT NULL,
+      batiment    TEXT,
+      categorie   TEXT,
       date        TEXT,
       pas         INTEGER DEFAULT 0,
       tuiles      JSONB,
@@ -28,6 +30,8 @@ async function initBase() {
       cree_le     TIMESTAMPTZ DEFAULT now()
     )
   `);
+  await pool.query(`ALTER TABLE parcours ADD COLUMN IF NOT EXISTS batiment TEXT`);
+  await pool.query(`ALTER TABLE parcours ADD COLUMN IF NOT EXISTS categorie TEXT`);
   console.log("Table parcours prete");
 }
 
@@ -59,11 +63,13 @@ app.post("/parcours", async (req, res) => {
     const p = req.body;
     const id = Date.now();
     const r = await pool.query(
-      `INSERT INTO parcours (id, nom, date, pas, tuiles, markers, etages, transitions)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *`,
+      `INSERT INTO parcours (id, nom, batiment, categorie, date, pas, tuiles, markers, etages, transitions)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING *`,
       [
         id,
         p.nom || "Parcours sans nom",
+        p.batiment || "",
+        p.categorie || "",
         p.date || new Date().toLocaleString("fr-CA"),
         p.pas || 0,
         JSON.stringify(p.tuiles || []),
