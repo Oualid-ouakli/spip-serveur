@@ -1,4 +1,4 @@
-﻿import express from "express";
+import express from "express";
 import cors from "cors";
 import pg from "pg";
 
@@ -21,6 +21,8 @@ async function initBase() {
       nom         TEXT NOT NULL,
       batiment    TEXT,
       categorie   TEXT,
+      lat         DOUBLE PRECISION,
+      lon         DOUBLE PRECISION,
       date        TEXT,
       pas         INTEGER DEFAULT 0,
       tuiles      JSONB,
@@ -32,6 +34,8 @@ async function initBase() {
   `);
   await pool.query(`ALTER TABLE parcours ADD COLUMN IF NOT EXISTS batiment TEXT`);
   await pool.query(`ALTER TABLE parcours ADD COLUMN IF NOT EXISTS categorie TEXT`);
+  await pool.query(`ALTER TABLE parcours ADD COLUMN IF NOT EXISTS lat DOUBLE PRECISION`);
+  await pool.query(`ALTER TABLE parcours ADD COLUMN IF NOT EXISTS lon DOUBLE PRECISION`);
   console.log("Table parcours prete");
 }
 
@@ -63,13 +67,15 @@ app.post("/parcours", async (req, res) => {
     const p = req.body;
     const id = Date.now();
     const r = await pool.query(
-      `INSERT INTO parcours (id, nom, batiment, categorie, date, pas, tuiles, markers, etages, transitions)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING *`,
+      `INSERT INTO parcours (id, nom, batiment, categorie, lat, lon, date, pas, tuiles, markers, etages, transitions)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING *`,
       [
         id,
         p.nom || "Parcours sans nom",
         p.batiment || "",
         p.categorie || "",
+        p.lat != null ? p.lat : null,
+        p.lon != null ? p.lon : null,
         p.date || new Date().toLocaleString("fr-CA"),
         p.pas || 0,
         JSON.stringify(p.tuiles || []),
